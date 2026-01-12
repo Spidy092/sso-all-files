@@ -1,0 +1,86 @@
+# ================================
+# SSO Monorepo - Root .gitignore
+# ================================
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+dist-ssr/
+*.local
+
+# Environment files (IMPORTANT: Contains secrets)
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.*.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# IDE & Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.swn
+*.sublime-workspace
+*.sublime-project
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Testing
+coverage/
+.nyc_output/
+
+# Certificates (contain sensitive data)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+certs/
+
+# Database dumps (potentially sensitive)
+*.dump
+*.sql.gz
+
+# Package manager locks (keep for individual services)
+# package-lock.json  # Uncomment if you want to ignore
+# yarn.lock
+
+# Temp files
+*.tmp
+*.temp
+.cache/
+
+# Docker
+docker-compose.override.yml
+
+# Debug
+.npm
+.eslintcache
+
+# Misc
+*.tgz
+*.gz

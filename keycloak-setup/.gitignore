@@ -1,0 +1,26 @@
+# Environment files
+.env
+.env.local
+!.env.example
+
+# Certificates & Keys (sensitive)
+*.pem
+*.key
+*.crt
+*.p12
+/certs/
+
+# Database dumps
+*.dump
+*.sql.gz
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
