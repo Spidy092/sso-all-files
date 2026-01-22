@@ -1,0 +1,9 @@
+# Nginx Gateway
+# SSL certificates are auto-generated in Docker
+# For production, place real certificates here:
+#   - server.crt
+#   - server.key
+*.crt
+*.key
+*.pem
+!generate-certs.sh

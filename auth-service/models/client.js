@@ -66,6 +66,11 @@ module.exports = (sequelize) => {
         allowNull: true,
         comment: 'Features enabled for organizations in this client'
       },
+      allow_primary_org_change: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+        comment: 'If true, users can request to change their primary organization'
+      },
       // ✅ UI Metadata
       description: {
         type: DataTypes.STRING(255),

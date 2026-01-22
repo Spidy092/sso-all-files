@@ -8,12 +8,14 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@spidy092/auth-client';
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+import { SnackbarProvider } from 'notistack';
 import Login from './pages/Login';
 import Callback from './pages/Callback';
 import Dashboard from './pages/Dashboard';
 import Layout from './components/Layout';
 {{#if REQUIRES_ORGANIZATION}}
 import { OrganizationProvider } from './context/OrganizationContext';
+import { WorkspaceProvider } from './context/WorkspaceContext';
 import SelectOrganization from './pages/SelectOrganization';
 import CreateOrganization from './pages/CreateOrganization';
 import InviteMembers from './pages/InviteMembers';
@@ -121,17 +123,25 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <BrowserRouter>
-          <SessionHandler>
-            {{#if REQUIRES_ORGANIZATION}}
-            <OrganizationProvider>
+        <SnackbarProvider 
+          maxSnack={3} 
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          autoHideDuration={4000}
+        >
+          <BrowserRouter>
+            <SessionHandler>
+              {{#if REQUIRES_ORGANIZATION}}
+              <OrganizationProvider>
+                <WorkspaceProvider>
+                  <AppRoutes toggleColorMode={toggleColorMode} mode={mode} />
+                </WorkspaceProvider>
+              </OrganizationProvider>
+              {{else}}
               <AppRoutes toggleColorMode={toggleColorMode} mode={mode} />
-            </OrganizationProvider>
-            {{else}}
-            <AppRoutes toggleColorMode={toggleColorMode} mode={mode} />
-            {{/if}}
-          </SessionHandler>
-        </BrowserRouter>
+              {{/if}}
+            </SessionHandler>
+          </BrowserRouter>
+        </SnackbarProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

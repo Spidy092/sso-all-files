@@ -58,6 +58,9 @@ const db = {
   Relationship: require('../models/Relationship')(sequelize), // ReBAC Relationship model
   ResourceAttribute: require('../models/ResourceAttribute')(sequelize), // Resource attributes for ABAC
   RefreshToken: require('../models/RefreshToken')(sequelize), // Refresh token storage
+  Workspace: require('../models/Workspace')(sequelize), // Workspace model
+  WorkspaceMembership: require('../models/WorkspaceMembership')(sequelize), // Workspace membership model
+  WorkspaceInvitation: require('../models/WorkspaceInvitation')(sequelize), // Workspace invitation model
 };
 
 Object.values(db).forEach(model => {

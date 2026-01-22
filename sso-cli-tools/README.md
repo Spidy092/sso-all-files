@@ -96,6 +96,12 @@ sso-cli-tools/
 └── docs/              # Documentation
 ```
 
+## 📚 Documentation
+
+- **[Organization & Workspace Guide](docs/ORGANIZATION_WORKSPACE_GUIDE.md)** - Complete A-to-Z guide covering organization models, workspace integration, and user flows
+- **[Configuration Guide](docs/configuration-guide.md)** - Detailed configuration options
+- **[Authentication Flows](docs/SSO_CLI_AUTHENTICATION_FLOWS_REPORT.md)** - Authentication flow diagrams and explanations
+
 ## 🧪 Testing
 
 ```bash

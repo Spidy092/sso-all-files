@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextField, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { TextField, Button, Dialog, DialogTitle, DialogContent, DialogActions, FormControlLabel, Checkbox } from '@mui/material';
 
 function ClientForm({ client, onSubmit, onClose }) {
   const [formData, setFormData] = useState({
@@ -8,6 +8,7 @@ function ClientForm({ client, onSubmit, onClose }) {
     callback_url: client?.callback_url || '',
     realm: client?.realm || 'my-projects',
     tenant_id: client?.tenant_id || '',
+    allow_primary_org_change: client?.allow_primary_org_change || false,
   });
 
   const handleChange = (e) => {
@@ -57,6 +58,17 @@ function ClientForm({ client, onSubmit, onClose }) {
           fullWidth
           margin="normal"
           required
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={formData.allow_primary_org_change || false}
+              onChange={(e) => setFormData({ ...formData, allow_primary_org_change: e.target.checked })}
+              name="allow_primary_org_change"
+              color="primary"
+            />
+          }
+          label="Allow Primary Organization Change"
         />
         <TextField
           label="Tenant ID"

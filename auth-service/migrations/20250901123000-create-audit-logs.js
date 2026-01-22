@@ -1,7 +1,17 @@
 'use strict';
 
+/**
+ * Create audit_logs table - made idempotent
+ * NOTE: May already exist from core-tables migration
+ */
 module.exports = {
   up: async (queryInterface, Sequelize) => {
+    const tables = await queryInterface.showAllTables();
+    if (tables.includes('audit_logs')) {
+      console.log('✅ audit_logs already exists, skipping...');
+      return;
+    }
+
     await queryInterface.createTable('audit_logs', {
       id: {
         type: Sequelize.INTEGER,
@@ -42,6 +52,10 @@ module.exports = {
   },
 
   down: async (queryInterface) => {
-    await queryInterface.dropTable('audit_logs');
+    const tables = await queryInterface.showAllTables();
+    if (tables.includes('audit_logs')) {
+      await queryInterface.dropTable('audit_logs');
+    }
   },
 };
+

@@ -4,9 +4,10 @@
  * Uses MUI components for consistent theming with dark mode support
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrganization } from '../context/OrganizationContext';
+import authConfig from '../config/authConfig';
 import {
   Box,
   Card,
@@ -42,6 +43,19 @@ export default function SelectOrganization() {
   } = useOrganization();
   const [selectedId, setSelectedId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Check if single organization model
+  const isSingleOrgMode = authConfig.organizationModel === 'single';
+
+  // Auto-select and redirect for single org mode
+  useEffect(() => {
+    if (!loading && organizations.length > 0 && isSingleOrgMode) {
+      // In single org mode, if user has exactly 1 org, auto-select and redirect
+      const org = organizations[0];
+      switchOrganization(org.id || org.org_id);
+      navigate('/dashboard', { replace: true });
+    }
+  }, [loading, organizations, isSingleOrgMode, switchOrganization, navigate]);
 
   const handleSelect = async () => {
     if (!selectedId) return;
@@ -183,7 +197,7 @@ export default function SelectOrganization() {
                         </Typography>
                       }
                       secondary={
-                        <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
+                        <Box component="span" sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
                           {org.role && (
                             <Chip
                               label={org.role.name || org.role}
@@ -202,6 +216,7 @@ export default function SelectOrganization() {
                           )}
                         </Box>
                       }
+                      secondaryTypographyProps={{ component: 'div' }}
                     />
                     {isSelected && (
                       <CheckIcon color="primary" />
@@ -237,24 +252,26 @@ export default function SelectOrganization() {
                   'Continue'
                 )}
               </Button>
-              
-              <Button
-                variant="outlined"
-                size="large"
-                fullWidth
-                onClick={handleCreateNew}
-                startIcon={<AddIcon />}
-                sx={{
-                  py: 1.5,
-                  borderRadius: 2,
-                  borderWidth: 2,
-                  '&:hover': {
+              {/* Only show Create button if not single org mode OR if user has no orgs */}
+              {(!isSingleOrgMode || organizations.length === 0) && (
+                <Button
+                  variant="outlined"
+                  size="large"
+                  fullWidth
+                  onClick={handleCreateNew}
+                  startIcon={<AddIcon />}
+                  sx={{
+                    py: 1.5,
+                    borderRadius: 2,
                     borderWidth: 2,
-                  },
-                }}
-              >
-                Create New Organization
-              </Button>
+                    '&:hover': {
+                      borderWidth: 2,
+                    },
+                  }}
+                >
+                  Create New Organization
+                </Button>
+              )}
             </Box>
           </CardContent>
         </Card>

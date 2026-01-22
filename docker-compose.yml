@@ -1,0 +1,337 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# SSO Stack - Production Docker Compose
+# ══════════════════════════════════════════════════════════════════════════════
+# Enterprise-grade configuration with:
+# - Nginx Gateway as single entry point (SSL termination)
+# - Separate databases for Keycloak and Auth Service
+# - No hardcoded secrets (all via environment variables)
+# - Health checks on all services
+# - Proper dependency ordering
+# - Named networks and volumes
+# ══════════════════════════════════════════════════════════════════════════════
+
+services:
+  # ════════════════════════════════════════════════════════════════════════════
+  # NGINX GATEWAY (Single Entry Point)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Nginx Reverse Proxy Gateway
+  # ─────────────────────────────────────────────────────────────────────────────
+  nginx-gateway:
+    build:
+      context: ./nginx-gateway
+      dockerfile: Dockerfile
+    container_name: sso-nginx-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_HTTP_PORT:-80}:80"
+      - "${GATEWAY_HTTPS_PORT:-443}:443"
+    volumes:
+      # Mount custom SSL certificates for production
+      - ${SSL_CERT_PATH:-./nginx-gateway/ssl}:/etc/nginx/ssl
+      # Mount logs for debugging
+      - nginx-gateway-logs:/var/log/nginx
+    depends_on:
+      auth-ui:
+        condition: service_healthy
+      centralized-login:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # DATABASES
+  # ════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # PostgreSQL for Keycloak
+  # ─────────────────────────────────────────────────────────────────────────────
+  postgres-keycloak:
+    image: postgres:15-alpine
+    container_name: sso-postgres-keycloak
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${KC_DB_NAME:-keycloak}
+      POSTGRES_USER: ${KC_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?KC_DB_PASSWORD is required}
+    volumes:
+      - postgres-keycloak-data:/var/lib/postgresql/data
+      # Auto-imports SQL on first run (empty volume only)
+      - ./keycloak-setup/init-sql:/docker-entrypoint-initdb.d:ro
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${KC_DB_USER:-keycloak} -d ${KC_DB_NAME:-keycloak}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # PostgreSQL for Auth Service
+  # ─────────────────────────────────────────────────────────────────────────────
+  postgres-auth:
+    image: postgres:15-alpine
+    container_name: sso-postgres-auth
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-authzotion_db}
+      POSTGRES_USER: ${AUTH_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:-postgres} -d ${AUTH_DB_NAME:-authzotion_db}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # IDENTITY PROVIDER
+  # ════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Keycloak Identity Provider
+  # ─────────────────────────────────────────────────────────────────────────────
+  keycloak:
+    build:
+      context: ./keycloak-setup
+      dockerfile: Dockerfile
+    container_name: sso-keycloak
+    restart: unless-stopped
+    command: start --optimized
+    environment:
+      # Database
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/${KC_DB_NAME:-keycloak}
+      KC_DB_USERNAME: ${KC_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?KC_DB_PASSWORD is required}
+
+      # Admin credentials
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?KC_ADMIN_PASSWORD is required}
+
+      # Hostname configuration (behind proxy)
+      KC_HOSTNAME: ${KC_HOSTNAME:-localhost}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      # Path prefix when accessed via gateway (nginx proxies /kc/* to keycloak)
+      KC_HTTP_RELATIVE_PATH: /kc
+
+      # Health and metrics
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+
+      # Logging
+      KC_LOG_LEVEL: ${KC_LOG_LEVEL:-INFO}
+
+      # Features (enable scripts for realm imports with JS policies)
+      KC_FEATURES: scripts
+    # No external ports - accessed via nginx-gateway
+    # ports:
+    #   - "${KC_HTTP_PORT:-8080}:8080"
+    volumes:
+      # TLS certificates (optional)
+      - ./keycloak-setup/certs:/opt/keycloak/conf/certs:ro
+    depends_on:
+      postgres-keycloak:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # BACKEND SERVICES
+  # ════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Auth Service (Node.js API)
+  # ─────────────────────────────────────────────────────────────────────────────
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: infrastructure/Dockerfile
+    container_name: sso-auth-service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+
+      # Database
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      DB_NAME: ${AUTH_DB_NAME:-authzotion_db}
+      DB_USER: ${AUTH_DB_USER:-postgres}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}
+
+      # Keycloak (internal network URL for server-to-server)
+      KEYCLOAK_URL: http://keycloak:8080
+      # Keycloak (external URL for browser redirects via gateway)
+      KEYCLOAK_EXTERNAL_URL: ${GATEWAY_URL:-https://localhost}/kc
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-my-project}
+      KEYCLOAK_REALM_ID: ${KEYCLOAK_REALM_ID:-}
+      KEYCLOAK_ACCOUNT_UI_CLIENT_SECRET: ${KEYCLOAK_ACCOUNT_UI_CLIENT_SECRET:-}
+
+      # URLs (external via gateway)
+      FRONTEND_URL: ${GATEWAY_URL:-https://localhost}
+      AUTH_SERVICE_URL: ${GATEWAY_URL:-https://localhost}/api
+
+      # Session
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-auth.sid}
+      SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      SESSION_COOKIE_SAMESITE: ${SESSION_COOKIE_SAMESITE:-lax}
+
+      # Refresh Token
+      REFRESH_COOKIE_DOMAIN: ${REFRESH_COOKIE_DOMAIN:-}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-true}
+      REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
+      REFRESH_COOKIE_MAX_AGE: ${REFRESH_COOKIE_MAX_AGE:-2592000}
+
+      # CORS & Proxy
+      TRUST_PROXY: "true"
+      CORS_FALLBACK_ORIGINS: ${GATEWAY_URL:-https://localhost}
+
+      # SMTP
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      FROM_EMAIL: ${FROM_EMAIL:-noreply@example.com}
+
+      # Security
+      FP_SALT: ${FP_SALT:-}
+      DEVICE_TRUST_DURATION_DAYS: ${DEVICE_TRUST_DURATION_DAYS:-30}
+      DEVICE_MAX_PER_USER: ${DEVICE_MAX_PER_USER:-10}
+      DEVICE_SIMILARITY_THRESHOLD: ${DEVICE_SIMILARITY_THRESHOLD:-85}
+
+      # Auto-seeding (set to true for first deployment)
+      SEED_ON_FIRST_RUN: ${SEED_ON_FIRST_RUN:-false}
+      GATEWAY_URL: ${GATEWAY_URL:-https://localhost}
+
+      # Client secrets for seeding
+      KEYCLOAK_ADMIN_UI_CLIENT_SECRET: ${KEYCLOAK_ADMIN_UI_CLIENT_SECRET:-}
+    # No external ports - accessed via nginx-gateway
+    # ports:
+    #   - "${AUTH_SERVICE_PORT:-4000}:4000"
+    volumes:
+      - auth-service-logs:/app/logs
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4000/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # FRONTEND APPLICATIONS
+  # ════════════════════════════════════════════════════════════════════════════
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Auth UI (Admin Dashboard)
+  # ─────────────────────────────────────────────────────────────────────────────
+  auth-ui:
+    build:
+      context: ./auth-ui
+      dockerfile: infrastructure/Dockerfile
+      args:
+        # Build with gateway URLs
+        VITE_CLIENT_KEY: ${VITE_CLIENT_KEY:-admin-ui}
+        VITE_AUTH_BASE_URL: ${GATEWAY_URL:-https://localhost}/api/auth
+        VITE_ACCOUNT_UI_URL: ${GATEWAY_URL:-https://localhost}/account
+        VITE_KEYCLOAK_URL: ${GATEWAY_URL:-https://localhost}/kc
+    container_name: sso-auth-ui
+    restart: unless-stopped
+    # No external ports - accessed via nginx-gateway at /admin/
+    # ports:
+    #   - "${AUTH_UI_PORT:-3000}:80"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Centralized Login (User Login Portal)
+  # ─────────────────────────────────────────────────────────────────────────────
+  centralized-login:
+    build:
+      context: ./centralized-login
+      dockerfile: infrastructure/Dockerfile
+      args:
+        # Build with gateway URLs
+        VITE_CLIENT_KEY: ${VITE_LOGIN_CLIENT_KEY:-account-ui}
+        VITE_AUTH_BASE_URL: ${GATEWAY_URL:-https://localhost}/api/auth
+        VITE_ACCOUNT_UI_URL: ${GATEWAY_URL:-https://localhost}/account
+        VITE_REDIRECT_URI: ${GATEWAY_URL:-https://localhost}/account/callback
+    container_name: sso-centralized-login
+    restart: unless-stopped
+    # No external ports - accessed via nginx-gateway at /account/
+    # ports:
+    #   - "${CENTRALIZED_LOGIN_PORT:-3001}:80"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# ══════════════════════════════════════════════════════════════════════════════
+# NETWORKS
+# ══════════════════════════════════════════════════════════════════════════════
+networks:
+  sso-network:
+    name: sso-network
+    driver: bridge
+
+# ══════════════════════════════════════════════════════════════════════════════
+# VOLUMES
+# ══════════════════════════════════════════════════════════════════════════════
+volumes:
+  postgres-keycloak-data:
+    name: sso-postgres-keycloak-data
+  postgres-auth-data:
+    name: sso-postgres-auth-data
+  auth-service-logs:
+    name: sso-auth-service-logs
+  nginx-gateway-logs:
+    name: sso-nginx-gateway-logs

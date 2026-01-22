@@ -116,6 +116,7 @@ const authMiddleware = async (req, res, next) => {
         include: [
           {
             model: Role,
+            as: 'Role',
             include: [{
               model: Permission,
               as: 'Permissions',
@@ -126,6 +127,7 @@ const authMiddleware = async (req, res, next) => {
           },
           {
             model: Organization,
+            as: 'Organization',
             required: false
           }
         ],

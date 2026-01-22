@@ -30,9 +30,13 @@ const clientMappersRouter = require('./client-mappers.routes');
 const securityRouter = require('./security.routes');
 const analyticsRouter = require('./analytics.routes');
 const applicationsRouter = require('./applications.routes');
+const dbClientsRouter = require('./db-clients.routes');
 
 // Applications routes (Global/Query-based)
 router.use('/applications', applicationsRouter);
+
+// Database client management (auth-db clients table)
+router.use('/db-clients', dbClientsRouter);
 
 
 

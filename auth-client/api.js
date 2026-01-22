@@ -12,8 +12,10 @@ api.interceptors.request.use((config) => {
   const runtimeConfig = getConfig();
 
   if (!config.baseURL) {
-
-    config.baseURL = runtimeConfig?.authBaseUrl || 'http://auth.local.test:4000/auth';
+    config.baseURL = runtimeConfig?.authBaseUrl;
+    if (!config.baseURL) {
+      console.warn('⚠️ authBaseUrl not configured in auth-client. Check your app config.');
+    }
   }
 
   if (!config.headers) {

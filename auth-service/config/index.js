@@ -4,6 +4,7 @@ dotenv.config();
 const { Client, Realm } = require('./database');
 
 const KEYCLOAK_URL = process.env.KEYCLOAK_URL || 'http://localhost:8081';
+const KEYCLOAK_EXTERNAL_URL = process.env.KEYCLOAK_EXTERNAL_URL || process.env.GATEWAY_URL + '/kc' || KEYCLOAK_URL;
 const KEYCLOAK_ADMIN_CLIENT_ID = process.env.KEYCLOAK_ADMIN_CLIENT_ID || 'admin-cli';
 const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME || 'admin';
 const KEYCLOAK_ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD || 'admin123';
@@ -97,6 +98,7 @@ async function getKeycloakService(realm = 'master') {
 
 module.exports = {
   KEYCLOAK_URL,
+  KEYCLOAK_EXTERNAL_URL,
   KEYCLOAK_ADMIN_CLIENT_ID,
   KEYCLOAK_ADMIN_USERNAME,
   KEYCLOAK_ADMIN_PASSWORD,

@@ -89,6 +89,10 @@ router.use('/auth/audit', auditRouter);
 // Trusted devices routes
 router.use('/auth/trusted-devices', require('./trusted-devices.route'));
 
+// Workspace routes
+router.use('/auth/workspaces', require('./workspaces.routes')); // For auth-client compatibility
+router.use('/workspaces', require('./workspaces.routes')); // For auth-ui compatibility
+
 // Test auth routes (development only)
 router.use('/test-auth', require('./test-auth-routes'));
 

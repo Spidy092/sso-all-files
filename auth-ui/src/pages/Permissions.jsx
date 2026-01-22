@@ -46,6 +46,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { formatDistanceToNow } from 'date-fns';
 import api, { extractData } from '../services/api';
+import SearchFilter from '../components/SearchFilter';
 
 function TabPanel({ children, value, index }) {
   return (
@@ -71,12 +72,20 @@ function Permissions() {
     action: ''
   });
   const [bulkPermissions, setBulkPermissions] = useState('');
+  const [search, setSearch] = useState('');
 
   // Fetch permissions
   const { data: permissions = [], isLoading } = useQuery({
     queryKey: ['permissions'],
     queryFn: () => api.get('/permissions').then(extractData)
   });
+
+  // Client-side search filtering
+  const filteredPermissions = permissions.filter(p =>
+    p.name?.toLowerCase().includes(search.toLowerCase()) ||
+    p.description?.toLowerCase().includes(search.toLowerCase()) ||
+    p.resource?.toLowerCase().includes(search.toLowerCase())
+  );
 
   // Fetch permission statistics
   const { data: stats = {} } = useQuery({
@@ -308,17 +317,27 @@ function Permissions() {
       </Grid>
 
       {/* Tabs */}
-      <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)} sx={{ mb: 3 }}>
+      <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)} sx={{ mb: 2 }}>
         <Tab label="All Permissions" />
         <Tab label="By Resource" />
         <Tab label="System Only" />
       </Tabs>
 
+      {/* Search */}
+      <Paper sx={{ mb: 3, p: 2 }} elevation={0}>
+        <SearchFilter
+          onSearch={setSearch}
+          placeholder="Search permissions by name, resource, or description..."
+          initialValue={search}
+        />
+      </Paper>
+
       <TabPanel value={tabValue} index={0}>
         <PermissionsTable 
-          permissions={permissions} 
+          permissions={filteredPermissions} 
           onMenuClick={handleMenuClick}
           isLoading={isLoading}
+          search={search}
         />
       </TabPanel>
 
@@ -342,9 +361,10 @@ function Permissions() {
 
       <TabPanel value={tabValue} index={2}>
         <PermissionsTable 
-          permissions={permissions.filter(p => p.is_system)} 
+          permissions={filteredPermissions.filter(p => p.is_system)} 
           onMenuClick={handleMenuClick}
           isLoading={isLoading}
+          search={search}
         />
       </TabPanel>
 
@@ -511,7 +531,7 @@ orders:create, Create new orders`}
   );
 }
 
-function PermissionsTable({ permissions, onMenuClick, isLoading, hideResource = false }) {
+function PermissionsTable({ permissions, onMenuClick, isLoading, hideResource = false, search }) {
   if (isLoading) {
     return <Typography>Loading permissions...</Typography>;
   }
@@ -592,7 +612,7 @@ function PermissionsTable({ permissions, onMenuClick, isLoading, hideResource = 
             <TableRow>
               <TableCell colSpan={hideResource ? 7 : 8} align="center">
                 <Typography variant="body1" color="text.secondary" py={4}>
-                  No permissions found
+                  {search ? `No permissions match "${search}"` : 'No permissions found'}
                 </Typography>
               </TableCell>
             </TableRow>

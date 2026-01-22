@@ -22,6 +22,18 @@ const config = {
 // TODO [SECURITY-DEFERRED]: Remove console.log in production.
 // Exposes auth configuration. See SECURITY_DEFERRED.md item #4.
 console.log('🔑 Auth config:', config);
+
+// ========== ENVIRONMENT VALIDATION ==========
+if (!config.authBaseUrl) {
+  console.error('❌ VITE_AUTH_BASE_URL is required. Check your .env file or root SSO/.env');
+}
+if (!config.accountUiUrl) {
+  console.error('❌ VITE_ACCOUNT_UI_URL is required. Check your .env file or root SSO/.env');
+}
+if (!config.redirectUri) {
+  console.error('❌ VITE_REDIRECT_URI is required. Check your .env file or root SSO/.env');
+}
+
 auth.setConfig(config);
 
 // ========== CROSS-TAB LOGOUT SYNC ==========

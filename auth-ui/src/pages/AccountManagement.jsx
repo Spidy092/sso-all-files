@@ -82,9 +82,9 @@ function AccountManagement() {
   });
 
   // Fetch user organizations
-  const { data: organizations = [] } = useQuery({
+  const { data: organizations = {} } = useQuery({
     queryKey: ['user-organizations'],
-    queryFn: () => api.get('/auth/account/organizations').then(res => res.data)
+    queryFn: () => api.get('/auth/account/organizations').then(res => res.data?.data || res.data)
   });
 
   // Fetch user permissions
@@ -128,6 +128,18 @@ function AccountManagement() {
     },
     onError: (error) => {
       enqueueSnackbar(`Failed to change password: ${error.response?.data?.message || error.message}`, { variant: 'error' });
+    }
+  });
+
+  // Set primary organization mutation
+  const setPrimaryOrgMutation = useMutation({
+    mutationFn: (orgId) => api.put('/auth/account/primary-organization', { org_id: orgId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['user-organizations']);
+      enqueueSnackbar('Primary organization updated successfully', { variant: 'success' });
+    },
+    onError: (error) => {
+      enqueueSnackbar(`Failed to update primary organization: ${error.response?.data?.message || error.message}`, { variant: 'error' });
     }
   });
 
@@ -383,7 +395,10 @@ function AccountManagement() {
 
       {/* Organizations Tab */}
       <TabPanel value={tabValue} index={1}>
-        <AccountOrganizationsTab organizations={organizations} />
+        <AccountOrganizationsTab 
+          organizations={organizations} 
+          onSetPrimary={(orgId) => setPrimaryOrgMutation.mutate(orgId)}
+        />
       </TabPanel>
 
       {/* Permissions Tab */}

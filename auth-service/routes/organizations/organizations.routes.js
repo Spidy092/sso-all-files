@@ -110,10 +110,12 @@ router.get('/:id', asyncHandler(async (req, res) => {
       include: [
         {
           model: UserMetadata,
+          as: 'UserMetadata',
           attributes: ['id', 'email', 'keycloak_id', 'designation', 'department']
         },
         {
           model: Role,
+          as: 'Role',
           attributes: ['id', 'name', 'description']
         }
       ]
@@ -125,12 +127,19 @@ router.get('/:id', asyncHandler(async (req, res) => {
       attributes: ['id', 'email', 'keycloak_id', 'designation', 'department']
     });
 
+    // Identify current user's role
+    const currentUserId = req.user.id || req.user.sub || req.user.UserMetadata?.id;
+    const currentUserMembership = memberships.find(m => m.UserMetadata.id === currentUserId);
+    // If not found in memberships, check primary users if logic dictates (usually primary users are implicitly members/owners)
+    // For now assuming membership table holds the truth for roles.
+
     const enrichedOrganization = {
       id: organization.id,
       name: organization.name,
       tenant_id: organization.tenant_id,
       created_at: organization.created_at,
       updated_at: organization.updated_at,
+      current_user_role: currentUserMembership ? currentUserMembership.Role.name : null, // Added for UI permission checks
       members: memberships.map(m => ({
         user_id: m.UserMetadata.id,
         email: m.UserMetadata.email,
@@ -478,7 +487,10 @@ router.post('/', asyncHandler(async (req, res) => {
     }, 'Organization created successfully');
 
   } catch (error) {
-    await transaction.rollback();
+    // Only rollback if the transaction hasn't already been committed or rolled back
+    if (!transaction.finished) {
+      await transaction.rollback();
+    }
     logger.error('❌ Organization creation failed:', error);
 
     // Handle specific errors
@@ -613,6 +625,7 @@ router.get('/:id/members', asyncHandler(async (req, res) => {
     // Build where clause for role filtering
     const includeRole = {
       model: Role,
+      as: 'Role',
       attributes: ['id', 'name', 'description']
     };
 
@@ -625,6 +638,7 @@ router.get('/:id/members', asyncHandler(async (req, res) => {
       include: [
         {
           model: UserMetadata,
+          as: 'UserMetadata',
           attributes: ['id', 'email', 'keycloak_id', 'designation', 'department', 'is_active']
         },
         includeRole

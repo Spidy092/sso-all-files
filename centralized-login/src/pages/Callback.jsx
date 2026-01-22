@@ -10,7 +10,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
 
 export default function Callback() {
-  const { access_token, refresh_token, error: authError } = getQueryParams(window.location.search);
+  const { access_token, refresh_token, error: authError, message: errorMessage } = getQueryParams(window.location.search);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const { checkAuth } = useAuth(); // Get revalidation trigger
@@ -21,7 +21,7 @@ export default function Callback() {
     if (processed.current) return;
 
     try {
-      if (authError) throw new Error(`Authentication failed: ${authError}`);
+      if (authError) throw new Error(errorMessage ? decodeURIComponent(errorMessage) : `Authentication failed: ${authError}`);
       if (!access_token) throw new Error('No access token received');
       
       processed.current = true;

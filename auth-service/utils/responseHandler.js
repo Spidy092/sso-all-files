@@ -80,6 +80,28 @@ class ResponseHandler {
     static noContent(res) {
         return res.status(httpStatus.NO_CONTENT).send();
     }
+    /**
+     * Send an error response
+     * @param {Object} res 
+     * @param {string} message 
+     * @param {number} statusCode 
+     * @param {any} error 
+     */
+    static error(res, message = 'Operation failed', statusCode = httpStatus.INTERNAL_SERVER_ERROR, error = null) {
+        const response = {
+            success: false,
+            statusCode,
+            message,
+            ...(error && { error }),
+            meta: {
+                timestamp: new Date().toISOString(),
+                requestId: this.getRequestId(res.req),
+                path: res.req.originalUrl,
+                version: '1.0'
+            }
+        };
+        return res.status(statusCode).json(response);
+    }
 }
 
 module.exports = ResponseHandler;

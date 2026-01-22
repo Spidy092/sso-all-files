@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import './OrganizationSwitcher.css';
+import authConfig from '../../config/authConfig';
 
 export default function OrganizationSwitcher({ organizations, currentOrg, onSwitch }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  if (!organizations || organizations.length <= 1) {
+  // Check for single org mode
+  const isSingleOrgMode = authConfig.organizationModel === 'single';
+
+  if (isSingleOrgMode || !organizations || organizations.length <= 1) {
     return null; // Don't show switcher if user only has one org
   }
 

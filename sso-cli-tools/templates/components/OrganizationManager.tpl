@@ -1,6 +1,6 @@
 /**
  * @fileoverview Organization Manager Component
- * @description Admin interface for organization settings and members
+ * @description Admin interface for organization settings, members, and workspaces
  * @matches centalized-login MUI styling
  */
 
@@ -37,9 +37,11 @@ import {
   Settings as SettingsIcon,
   Group as MembersIcon,
   Dashboard as OverviewIcon,
+  Workspaces as WorkspacesIcon,
   Delete as DeleteIcon,
   Add as AddIcon,
 } from '@mui/icons-material';
+import OrganizationWorkspaces from './OrganizationWorkspaces';
 
 export default function OrganizationManager({ organizations, currentOrg, user, organizationModel, onUpdate }) {
   const [loading, setLoading] = useState(false);
@@ -47,8 +49,11 @@ export default function OrganizationManager({ organizations, currentOrg, user, o
   const [activeTab, setActiveTab] = useState(0); 
   const [members, setMembers] = useState([]);
 
+  // Determine user's role in current org
+  const userRole = currentOrg?.role || 'member';
+
   useEffect(() => {
-    if (currentOrg && activeTab === 1) { // 1 = Members tab
+    if (currentOrg && activeTab === 2) { // 2 = Members tab (now shifted)
       fetchMembers();
     }
   }, [currentOrg, activeTab]);
@@ -116,6 +121,7 @@ export default function OrganizationManager({ organizations, currentOrg, user, o
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)}>
             <Tab icon={<OverviewIcon />} label="Overview" />
+            <Tab icon={<WorkspacesIcon />} label="Workspaces" />
             <Tab icon={<MembersIcon />} label="Members" />
             <Tab icon={<SettingsIcon />} label="Settings" />
           </Tabs>
@@ -151,8 +157,17 @@ export default function OrganizationManager({ organizations, currentOrg, user, o
             </Box>
           )}
 
-          {/* Members Tab */}
+          {/* Workspaces Tab (NEW) */}
           {activeTab === 1 && currentOrg && (
+            <OrganizationWorkspaces 
+              orgId={currentOrg.id} 
+              orgName={currentOrg.name}
+              userRole={userRole}
+            />
+          )}
+
+          {/* Members Tab */}
+          {activeTab === 2 && currentOrg && (
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                 <Typography variant="h6">Members of {currentOrg.name}</Typography>
@@ -185,7 +200,7 @@ export default function OrganizationManager({ organizations, currentOrg, user, o
           )}
 
           {/* Settings Tab */}
-          {activeTab === 2 && currentOrg && (
+          {activeTab === 3 && currentOrg && (
             <Box>
               <Typography variant="h6" gutterBottom>Organization Settings</Typography>
               <TextField 
@@ -246,8 +261,8 @@ function InviteModal({ onInvite }) {
               label="Role"
               onChange={(e) => setInviteData({...inviteData, role: e.target.value})}
             >
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
+              <MenuItem value="member">Member</MenuItem>
+              <MenuItem value="admin">Admin</MenuItem>
             </Select>
           </FormControl>
         </DialogContent>

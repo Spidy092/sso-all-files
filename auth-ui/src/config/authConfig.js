@@ -3,8 +3,8 @@ import { auth } from '@spidy092/auth-client';
 
 const config = {
   clientKey: import.meta.env.VITE_CLIENT_KEY || 'admin-ui',
-  authBaseUrl: import.meta.env.VITE_AUTH_BASE_URL || 'https://auth.local.test:4000',
-  accountUiUrl: import.meta.env.VITE_ACCOUNT_UI_URL || 'https://account.local.test:5174',
+  authBaseUrl: import.meta.env.VITE_AUTH_BASE_URL,
+  accountUiUrl: import.meta.env.VITE_ACCOUNT_UI_URL,
   redirectUri: import.meta.env.VITE_CALLBACK_URL || `${window.location.origin}/callback`,
 
   // ========== SESSION SECURITY CONFIGURATION ==========
@@ -16,6 +16,14 @@ const config = {
   validateOnVisibility: true,
   enableIdleTimeout: true,
 };
+
+// ========== ENVIRONMENT VALIDATION ==========
+if (!config.authBaseUrl) {
+  console.error('❌ VITE_AUTH_BASE_URL is required. Check your .env file or root SSO/.env');
+}
+if (!config.accountUiUrl) {
+  console.error('❌ VITE_ACCOUNT_UI_URL is required. Check your .env file or root SSO/.env');
+}
 
 auth.setConfig(config);
 

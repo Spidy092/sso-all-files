@@ -12,6 +12,7 @@ const organizationValidators = require('./organization.validator');
 const invitationValidators = require('./invitation.validator');
 const roleValidators = require('./role.validator');
 const clientValidators = require('./client.validator');
+const workspaceValidators = require('./workspace.validator');
 
 // Middleware
 const middleware = require('./middleware');
@@ -29,6 +30,7 @@ module.exports = {
     invitation: invitationValidators,
     role: roleValidators,
     client: clientValidators,
+    workspace: workspaceValidators,
 
     // Middleware
     ...middleware,
@@ -39,5 +41,6 @@ module.exports = {
     ...invitationValidators,
     ...roleValidators,
     ...clientValidators,
+    ...workspaceValidators,
     ...common,
 };

@@ -34,10 +34,10 @@ module.exports = (sequelize) => {
       });
 
       UserMetadata.hasMany(models.FederatedIdentityMapping, {
-  foreignKey: 'user_id',
-  sourceKey: 'id',
-  as: 'FederatedIdentities'
-});
+        foreignKey: 'user_id',
+        sourceKey: 'id',
+        as: 'FederatedIdentities'
+      });
 
       // ❌ REMOVED: This was causing circular reference errors
       // UserMetadata.belongsToMany(models.Organization, { through: models.OrganizationMembership, ... })
@@ -104,7 +104,17 @@ module.exports = (sequelize) => {
       references: {
         model: 'organizations',
         key: 'id'
-      }
+      },
+      comment: 'Organization this user OWNS'
+    },
+    primary_org_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'organizations',
+        key: 'id'
+      },
+      comment: 'Primary organization for single-org mode'
     },
     designation: {
       type: DataTypes.STRING(100),
@@ -140,15 +150,15 @@ module.exports = (sequelize) => {
       allowNull: false
     },
     last_login_provider: {
-  type: DataTypes.STRING(50),
-  allowNull: true,
-  // comment: 'Last used auth provider'
-},
-last_login_ip: {
-  type: DataTypes.STRING(45),
-  allowNull: true,
-  // comment: 'Last login IP address'
-},
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      // comment: 'Last used auth provider'
+    },
+    last_login_ip: {
+      type: DataTypes.STRING(45),
+      allowNull: true,
+      // comment: 'Last login IP address'
+    },
     last_login: {
       type: DataTypes.DATE,
     },

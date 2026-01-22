@@ -101,6 +101,7 @@ async function promptUserConfig(currentPort) {
             choices: [
                 { name: 'User Management (invite/remove team members)', value: 'user_management' },
                 { name: 'Role Management (assign roles to users)', value: 'role_management' },
+                { name: 'Workspaces (projects/teams within org)', value: 'workspaces' },
                 { name: 'Billing/Subscription (org-level billing)', value: 'billing' },
                 { name: 'Analytics (org usage statistics)', value: 'analytics' },
                 { name: 'API Access (org-level API keys)', value: 'api_access' },

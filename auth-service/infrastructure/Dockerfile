@@ -33,6 +33,10 @@ COPY --from=dependencies /app/node_modules ./node_modules
 # Copy application source code
 COPY --chown=nodejs:nodejs . .
 
+# Copy and set up entrypoint script
+COPY --chown=nodejs:nodejs docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 # Remove unnecessary files
 RUN rm -rf .git .env *.md *.zip logs/*.log
 
@@ -46,8 +50,10 @@ USER nodejs
 EXPOSE 4000
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD wget --no-verbose --tries=1 --spider http://localhost:4000/health || exit 1
 
-# Start the application
+# Use entrypoint for migrations/seeding, then start app
+ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["node", "server.js"]
+

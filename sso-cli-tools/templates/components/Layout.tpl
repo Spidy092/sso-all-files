@@ -40,6 +40,8 @@ import {
 } from '@mui/icons-material';
 {{#if REQUIRES_ORGANIZATION}}
 import { useOrganization } from '../context/OrganizationContext';
+import { useWorkspace } from '../context/WorkspaceContext';
+import WorkspaceSwitcher from './WorkspaceSwitcher';
 {{/if}}
 
 const drawerWidth = 280;
@@ -56,6 +58,7 @@ export default function Layout({ toggleColorMode, mode }) {
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
   {{#if REQUIRES_ORGANIZATION}}
   const { currentOrganization, organizations, switchOrganization, loading: orgLoading } = useOrganization();
+  const { currentWorkspace, hasWorkspace } = useWorkspace();
   const [orgMenuAnchor, setOrgMenuAnchor] = useState(null);
   {{/if}}
 
@@ -234,6 +237,13 @@ export default function Layout({ toggleColorMode, mode }) {
                 <OrgIcon />
               </IconButton>
             </Tooltip>
+
+            {/* Workspace Switcher */}
+            {currentOrganization && (
+              <Box sx={{ mx: 1 }}>
+                <WorkspaceSwitcher variant="button" />
+              </Box>
+            )}
             {{/if}}
 
             {/* Theme Toggle */}
@@ -269,9 +279,9 @@ export default function Layout({ toggleColorMode, mode }) {
           <Typography variant="subtitle2" color="text.secondary">Switch Organization</Typography>
         </Box>
         <Divider />
-        {organizations?.map((org) => (
+        {organizations?.map((org, index) => (
           <MenuItem
-            key={org.id || org.org_id}
+            key={`org-${org.id || org.org_id}-${index}`}
             selected={(currentOrganization?.id || currentOrganization?.org_id) === (org.id || org.org_id)}
             onClick={() => { switchOrganization(org.id || org.org_id); setOrgMenuAnchor(null); }}
           >

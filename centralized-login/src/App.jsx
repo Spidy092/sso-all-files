@@ -31,7 +31,7 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <ErrorBoundary>
-              <BrowserRouter>
+              <BrowserRouter basename="/account">
                 <Suspense fallback={<LoadingSpinner message="Preparing console…" />}> 
                   <Routes>
                     <Route path="/login" element={<Login />} />

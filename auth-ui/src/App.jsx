@@ -8,6 +8,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
+import WorkspaceDetail from './pages/workspaces/WorkspaceDetail';
+import AcceptInvitation from './pages/workspaces/AcceptInvitation';
 
 import Clients from './pages/Clients';
 import Applications from './pages/Applications';
@@ -28,6 +30,7 @@ import ClientDetail from './pages/clients/ClientDetail';
 import RealmRoles from './pages/roles/RealmRoles';
 
 import Organizations from './pages/Organizations';
+import OrganizationDetail from './pages/OrganizationDetail';
 import DatabaseRoles from './pages/DatabaseRoles';
 import Permissions from './pages/Permissions';
 import OrganizationMemberships from './pages/OrganizationMemberships';
@@ -64,6 +67,8 @@ function AppContent() {
           <Route element={<Layout toggleColorMode={toggleColorMode} mode={mode} />}>
             {/* Main Dashboard */}
             <Route index element={<Dashboard />} />
+            <Route path="workspaces/:id" element={<WorkspaceDetail />} />
+            <Route path="workspace-invite" element={<AcceptInvitation />} />
            
             {/* Keycloak Management */}
             <Route path="realms" element={<Realms />} />
@@ -85,6 +90,7 @@ function AppContent() {
            
             {/* Database Management */}
             <Route path="organizations" element={<Organizations />} />
+            <Route path="organizations/:id" element={<OrganizationDetail />} />
             <Route path="database-roles" element={<DatabaseRoles />} />
             <Route path="permissions" element={<Permissions />} />
             <Route path="memberships" element={<OrganizationMemberships />} />

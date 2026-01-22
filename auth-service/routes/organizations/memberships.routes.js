@@ -277,6 +277,13 @@ router.post('/', asyncHandler(async (req, res) => {
             role_id
         });
 
+        // ✅ AUTO-SET PRIMARY ORG
+        // If user has no primary org, set this one
+        if (!user.primary_org_id) {
+            await user.update({ primary_org_id: org_id });
+            logger.info(`✅ Auto-set primary organization for user ${user.email} to ${org_id}`);
+        }
+
         logger.info('✅ Organization membership created successfully');
 
         return ResponseHandler.created(res, {

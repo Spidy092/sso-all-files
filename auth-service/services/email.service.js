@@ -67,6 +67,8 @@ class EmailService {
         return this.clientRejectedTemplate(data);
       case 'organization-invitation':
         return this.organizationInvitationTemplate(data);
+      case 'workspace-invitation':
+        return this.workspaceInvitationTemplate(data);
       default:
         return '<p>Default email template</p>';
     }
@@ -197,6 +199,67 @@ class EmailService {
 
 
   // Add more templates...
+
+  /**
+   * Workspace invitation email template
+   */
+  workspaceInvitationTemplate(data) {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
+          .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 8px 8px; }
+          .workspace-info { background: white; padding: 20px; border-left: 4px solid #3b82f6; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 20px 0; }
+          .footer { text-align: center; color: #666; font-size: 12px; padding: 20px; }
+          .expires { background: #dbeafe; padding: 10px 15px; border-radius: 4px; margin: 15px 0; }
+          .role-badge { display: inline-block; padding: 4px 12px; background: #e0e7ff; color: #3730a3; border-radius: 4px; font-weight: 600; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>Workspace Invitation</h1>
+            <p style="margin: 0; opacity: 0.9;">Join ${data.workspaceName}</p>
+          </div>
+          
+          <div class="content">
+            <p>Hi there,</p>
+            <p><strong>${data.inviterEmail}</strong> has invited you to join a workspace:</p>
+            
+            <div class="workspace-info">
+              <h3 style="margin: 0 0 10px 0;">${data.workspaceName}</h3>
+              <p style="margin: 5px 0;"><strong>Organization:</strong> ${data.organizationName}</p>
+              <p style="margin: 5px 0;"><strong>Your Role:</strong> <span class="role-badge">${data.role}</span></p>
+              ${data.message ? '<p style="margin: 10px 0 0 0; font-style: italic;">"' + data.message + '"</p>' : ''}
+            </div>
+            
+            <div style="text-align: center;">
+              <a href="${data.invitationLink}" class="button">Accept Invitation</a>
+            </div>
+            
+            <div class="expires">
+              This invitation expires on <strong>${data.expiresAt}</strong>
+            </div>
+            
+            <p style="font-size: 13px; color: #666;">
+              If you can't click the button, copy and paste this link into your browser:<br>
+              <a href="${data.invitationLink}" style="word-break: break-all;">${data.invitationLink}</a>
+            </p>
+          </div>
+          
+          <div class="footer">
+            <p>If you didn't expect this invitation, you can safely ignore this email.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+  }
 
   // services/email.service.js
 

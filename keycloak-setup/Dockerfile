@@ -1,19 +1,47 @@
-# Use the official Keycloak image
-FROM quay.io/keycloak/keycloak:latest
+# ══════════════════════════════════════════════════════════════════════════════
+# Keycloak Production Dockerfile
+# ══════════════════════════════════════════════════════════════════════════════
+# This Dockerfile extends the official Keycloak image to enable the 'scripts'
+# feature, which allows JavaScript policies in realm exports/imports.
+#
+# The official Keycloak image comes pre-optimized. To add features, we need to
+# rebuild the config with 'kc.sh build' before using 'start --optimized'.
+# ══════════════════════════════════════════════════════════════════════════════
 
-# Set environment variables
-ENV KEYCLOAK_ADMIN=admin
-ENV KEYCLOAK_ADMIN_PASSWORD=admin123
+FROM quay.io/keycloak/keycloak:26.0 AS builder
 
-# Set the database info (you can override using Render's environment settings)
+# Enable script feature (for JS policies in realm exports)
+ENV KC_FEATURES=scripts
+
+# Enable health and metrics
+ENV KC_HEALTH_ENABLED=true
+ENV KC_METRICS_ENABLED=true
+
+# Database type (configured at runtime, but needed for build)
 ENV KC_DB=postgres
-ENV KC_DB_URL=jdbc:postgresql://dpg-d1rra3be5dus73c4aje0-a:5432/keycloak_osu4
-ENV KC_DB_USERNAME=keycloak
-ENV KC_DB_PASSWORD=jxr0uz7EAo3JQDY5z5reWFLWWaiTK5Hf
+
+# Path prefix when accessed via gateway (/kc/*)
+ENV KC_HTTP_RELATIVE_PATH=/kc
+
+# Build the optimized configuration
+RUN /opt/keycloak/bin/kc.sh build
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Production image
+# ─────────────────────────────────────────────────────────────────────────────
+FROM quay.io/keycloak/keycloak:26.0
+
+# Copy the built configuration from builder
+COPY --from=builder /opt/keycloak/ /opt/keycloak/
 
 # Expose port
 EXPOSE 8080
 
-# Run Keycloak in development mode (or remove --dev for production)
+# Healthcheck via management port
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=10 \
+    CMD bash -c 'exec 3<>/dev/tcp/localhost/9000'
+
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
-CMD ["start", "--optimized"]
+
+# Start in production mode with optimizations
+CMD ["start", "--optimized", "--import-realm"]

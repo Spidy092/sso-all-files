@@ -5,11 +5,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './App.jsx';
+import { AuthProvider } from './context/AuthContext';
+import { WorkspaceProvider } from './context/WorkspaceContext';
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: (failureCount, error) => error?.response?.status !== 403 && failureCount < 3 },
-    mutations: { retry: (failureCount, error) => error?.response?.status !== 403 && failureCount < 3 },
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
   },
 });
 
@@ -22,9 +27,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         autoHideDuration={4000}
         preventDuplicate
       >
-        <BrowserRouter>
+        <BrowserRouter basename="/admin">
           <HelmetProvider>
-            <App />
+            <AuthProvider>
+               <WorkspaceProvider>
+                  <App />
+               </WorkspaceProvider>
+            </AuthProvider>
           </HelmetProvider>
         </BrowserRouter>
       </SnackbarProvider>

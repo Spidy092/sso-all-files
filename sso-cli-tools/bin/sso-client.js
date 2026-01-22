@@ -313,6 +313,16 @@ async function createViteFiles(answers) {
     const inviteMembersTemplate = readTemplate('pages/InviteMembers.tpl');
     fs.writeFileSync('src/pages/InviteMembers.jsx', inviteMembersTemplate);
     console.log(chalk.green('✅ Created InviteMembers page'));
+
+    // ✅ Create Workspace API helper
+    const workspacesApiTemplate = readTemplate('api/workspaces.tpl');
+    fs.writeFileSync('src/api/workspaces.js', workspacesApiTemplate);
+    console.log(chalk.green('✅ Created api/workspaces helper'));
+
+    // ✅ Create OrganizationWorkspaces component
+    const orgWorkspacesTemplate = readTemplate('components/OrganizationWorkspaces.tpl');
+    fs.writeFileSync('src/components/organization/OrganizationWorkspaces.jsx', orgWorkspacesTemplate);
+    console.log(chalk.green('✅ Created OrganizationWorkspaces component'));
   }
 
   // 9. Create Header and ProtectedLayout components
@@ -632,6 +642,40 @@ program
         await generateFile(
           'components/OrganizationManager.tpl',
           'src/components/organization/OrganizationManager.jsx',
+          templateVars
+        );
+
+        // ✅ NEW: Workspace components
+        console.log(chalk.blue('\n📦 Generating workspace components...'));
+        await generateFile(
+          'api/workspaces.tpl',
+          'src/api/workspaces.js',
+          templateVars
+        );
+        await generateFile(
+          'components/OrganizationWorkspaces.tpl',
+          'src/components/organization/OrganizationWorkspaces.jsx',
+          templateVars
+        );
+
+        // ✅ Workspace Context Provider
+        await generateFile(
+          'context/WorkspaceContext.tpl',
+          'src/context/WorkspaceContext.jsx',
+          templateVars
+        );
+
+        // ✅ Workspace Switcher Component
+        await generateFile(
+          'components/WorkspaceSwitcher.tpl',
+          'src/components/WorkspaceSwitcher.jsx',
+          templateVars
+        );
+
+        // ✅ Create Workspace Modal
+        await generateFile(
+          'components/organization/CreateWorkspaceModal.tpl',
+          'src/components/organization/CreateWorkspaceModal.jsx',
           templateVars
         );
 

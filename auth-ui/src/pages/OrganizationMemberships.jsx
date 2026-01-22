@@ -52,6 +52,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 // Removed unused import: formatDistanceToNow
 import api, { extractData } from '../services/api';
+import SearchFilter from '../components/SearchFilter';
 
 function OrganizationMemberships() {
   const queryClient = useQueryClient();
@@ -75,6 +76,7 @@ function OrganizationMemberships() {
     org_id: '',
     role_id: ''
   });
+  const [search, setSearch] = useState('');
 
   // Build query params from filters
   const queryParams = new URLSearchParams();
@@ -87,6 +89,13 @@ function OrganizationMemberships() {
     queryKey: ['organization-memberships', filters],
     queryFn: () => api.get(`/organization-memberships?${queryParams.toString()}`).then(extractData)
   });
+
+  // Client-side text search filtering
+  const filteredMemberships = memberships.filter(m =>
+    m.user?.email?.toLowerCase().includes(search.toLowerCase()) ||
+    m.organization?.name?.toLowerCase().includes(search.toLowerCase()) ||
+    m.role?.name?.toLowerCase().includes(search.toLowerCase())
+  );
 
   // Fetch users for dropdowns
   const { data: users = [] } = useQuery({
@@ -204,6 +213,7 @@ function OrganizationMemberships() {
 
   const clearFilters = () => {
     setFilters({ user_id: '', org_id: '', role_id: '' });
+    setSearch('');
   };
 
   return (
@@ -422,6 +432,15 @@ function OrganizationMemberships() {
           borderColor: 'divider'
         }}
       >
+        {/* Search */}
+        <Box sx={{ mb: 2 }}>
+          <SearchFilter
+            onSearch={setSearch}
+            placeholder="Search by email, organization, or role..."
+            initialValue={search}
+          />
+        </Box>
+
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} sm={6} md={3}>
             <FormControl fullWidth size="small">
@@ -517,7 +536,7 @@ function OrganizationMemberships() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {memberships.map((membership) => (
+            {filteredMemberships.map((membership) => (
               <TableRow key={membership.id}>
                 <TableCell>
                   <Box display="flex" alignItems="center">
@@ -587,11 +606,11 @@ function OrganizationMemberships() {
                 </TableCell>
               </TableRow>
             ))}
-            {memberships.length === 0 && (
+            {filteredMemberships.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} align="center">
                   <Typography variant="body1" color="text.secondary" py={4}>
-                    No memberships found
+                    {search ? `No memberships match "${search}"` : 'No memberships found'}
                   </Typography>
                 </TableCell>
               </TableRow>

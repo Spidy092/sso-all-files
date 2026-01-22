@@ -133,6 +133,7 @@ export const DEPENDENCIES = {
         '@mui/icons-material',
         '@emotion/react',
         '@emotion/styled',
+        'notistack',
     ],
     // Dev dependencies
     dev: [

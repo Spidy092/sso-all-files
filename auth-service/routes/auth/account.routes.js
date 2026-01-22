@@ -413,12 +413,12 @@ router.get(
         include: [
           {
             model: Organization,
-            as: 'Organization', // ✅ Required alias per model association
+            as: 'Organization',
             attributes: ["id", "name", "tenant_id"],
           },
           {
             model: Role,
-            as: 'Role', // ✅ Required alias per model association
+            as: 'Role',
             attributes: ["id", "name", "description"],
             include: [
               {
@@ -430,19 +430,57 @@ router.get(
             ],
           },
         ],
+        // No ordering - OrganizationMembership table doesn't have timestamp columns
       });
 
+      // ✅ AUTO-SET PRIMARY ORG (Lazy Migration)
+      // If user has memberships but no primary_org_id, set the first one
+      if (!dbUser.primary_org_id && memberships.length > 0) {
+        const firstOrgId = memberships[0].org_id;
+        await dbUser.update({ primary_org_id: firstOrgId });
+        // Reload dbUser to get the association
+        await dbUser.reload({
+          include: [{
+            model: Organization,
+            as: "PrimaryOrganization",
+            attributes: ["id", "name", "tenant_id"],
+          }]
+        });
+        logger.info(`✅ Auto-set primary organization for user ${keycloakId} to ${firstOrgId}`);
+      }
+
+      // ✅ FILTER FOR SINGLE ORG MODE
+      const orgModel = req.query.model;
+      let filteredMemberships = memberships;
+      let primaryOrg = dbUser.PrimaryOrganization;
+
+      if (orgModel === 'single') {
+        // In single mode, only return the primary organization as a membership
+        // If primary org exists, find its membership details
+        if (dbUser.primary_org_id) {
+          const primaryMembership = memberships.find(m => m.org_id === dbUser.primary_org_id);
+          if (primaryMembership) {
+            filteredMemberships = [primaryMembership];
+          } else {
+            // Should not happen if data is consistent, but fallback
+            filteredMemberships = [];
+          }
+        } else {
+          filteredMemberships = [];
+        }
+      }
+
       const userOrganizations = {
-        primary_organization: dbUser?.PrimaryOrganization
+        primary_organization: primaryOrg
           ? {
-            id: dbUser.PrimaryOrganization.id,
-            name: dbUser.PrimaryOrganization.name,
-            tenant_id: dbUser.PrimaryOrganization.tenant_id,
+            id: primaryOrg.id,
+            name: primaryOrg.name,
+            tenant_id: primaryOrg.tenant_id,
             membership_type: "primary",
           }
           : null,
 
-        memberships: memberships.map((m) => ({
+        memberships: filteredMemberships.map((m) => ({
           id: m.id,
           organization: {
             id: m.Organization.id,
@@ -460,11 +498,10 @@ router.get(
               action: p.action,
             })),
           },
-          membership_type: "member",
+          membership_type: m.org_id === dbUser.primary_org_id ? "primary" : "member",
         })),
 
-        total_organizations:
-          memberships.length + (dbUser?.PrimaryOrganization ? 1 : 0),
+        total_organizations: filteredMemberships.length,
       };
 
       return ResponseHandler.success(res, userOrganizations, "Organizations retrieved successfully");
@@ -473,6 +510,57 @@ router.get(
       if (error instanceof AppError) throw error;
       throw new AppError("Failed to retrieve organizations", 500, "FETCH_FAILED", { originalError: error.message });
     }
+  })
+);
+
+
+
+// PUT /api/account/primary-organization - Change primary organization
+router.put(
+  "/primary-organization",
+  asyncHandler(async (req, res) => {
+    const { org_id } = req.body;
+    const keycloakId = req.user.sub || req.user.keycloak_id;
+    const clientId = req.user.client_id;
+    const isSuperAdmin = req.user.roles.includes('superadmin');
+
+    if (!org_id) {
+      throw new AppError('Organization ID is required', 400, 'VALIDATION_ERROR');
+    }
+
+    logger.info("🔄 Changing primary organization:", { keycloakId, orgId: org_id });
+
+    // 1. Get Client Config
+    const client = await Client.findOne({ where: { client_id: clientId } });
+    if (!client) throw new AppError('Client configuration not found', 400, 'INVALID_CLIENT');
+
+    // 2. Check Permissions
+    const canChange = isSuperAdmin || client.allow_primary_org_change;
+
+    if (!canChange) {
+      throw new AppError('Changing primary organization is not allowed for this application', 403, 'ACTION_FORBIDDEN');
+    }
+
+    // 3. Get User and verify membership in target org
+    const user = await UserMetadata.findOne({ where: { keycloak_id: keycloakId } });
+    if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+
+    const membership = await OrganizationMembership.findOne({
+      where: { user_id: user.id, org_id: org_id }
+    });
+
+    if (!membership) {
+      throw new AppError('You are not a member of the target organization', 403, 'ACCESS_DENIED');
+    }
+
+    // 4. Update Primary Organization
+    await user.update({ primary_org_id: org_id });
+
+    logger.info(`✅ Primary organization updated for user ${keycloakId} to ${org_id}`);
+
+    return ResponseHandler.success(res, {
+      primary_org_id: org_id
+    }, "Primary organization updated successfully");
   })
 );
 

@@ -30,6 +30,7 @@ import {
   Widgets as AppsIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
+import WorkspaceSwitcher from '../workspaces/WorkspaceSwitcher';
 
 const drawerWidth = 280;
 
@@ -96,6 +97,9 @@ export default function Sidebar({ mobileOpen, handleDrawerToggle, error, onClose
         </Alert>
       )}
       <Box sx={{ px: 2, py: 2, overflowY: 'auto', height: '100%' }}>
+        {/* Workspace Switcher - REMOVED: Workspaces should be created from Organization Detail page */}
+        {/* <WorkspaceSwitcher /> */}
+        
         {/* Main Menu Items */}
         <List sx={{ p: 0 }}>
           {menuItems.map((item) => (

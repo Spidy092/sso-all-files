@@ -49,6 +49,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { formatDistanceToNow } from 'date-fns';
 import databaseRoleService from '../services/databaseRoleService';
+import SearchFilter from '../components/SearchFilter';
 
 function TabPanel({ children, value, index }) {
   return (
@@ -76,12 +77,19 @@ function DatabaseRoles() {
     user_id: '',
     org_id: ''
   });
+  const [search, setSearch] = useState('');
 
   // Fetch database roles
   const { data: roles = [], isLoading } = useQuery({
     queryKey: ['database-roles'],
     queryFn: () => databaseRoleService.getAllRoles()
   });
+
+  // Client-side search filtering
+  const filteredRoles = roles.filter(role =>
+    role.name?.toLowerCase().includes(search.toLowerCase()) ||
+    role.description?.toLowerCase().includes(search.toLowerCase())
+  );
 
   // Fetch permissions for role creation/editing
   const { data: permissions = [] } = useQuery({
@@ -226,34 +234,45 @@ function DatabaseRoles() {
         </Button>
       </Box>
 
-      {/* Tabs */}
-      <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)} sx={{ mb: 3 }}>
+      <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)} sx={{ mb: 2 }}>
         <Tab label="All Roles" />
         <Tab label="System Roles" />
         <Tab label="Custom Roles" />
       </Tabs>
 
+      {/* Search */}
+      <Paper sx={{ mb: 3, p: 2 }} elevation={0}>
+        <SearchFilter
+          onSearch={setSearch}
+          placeholder="Search roles by name or description..."
+          initialValue={search}
+        />
+      </Paper>
+
       <TabPanel value={tabValue} index={0}>
         <RolesTable 
-          roles={roles} 
+          roles={filteredRoles} 
           onMenuClick={handleMenuClick}
           isLoading={isLoading}
+          search={search}
         />
       </TabPanel>
 
       <TabPanel value={tabValue} index={1}>
         <RolesTable 
-          roles={roles.filter(role => role.is_system)} 
+          roles={filteredRoles.filter(role => role.is_system)} 
           onMenuClick={handleMenuClick}
           isLoading={isLoading}
+          search={search}
         />
       </TabPanel>
 
       <TabPanel value={tabValue} index={2}>
         <RolesTable 
-          roles={roles.filter(role => !role.is_system)} 
+          roles={filteredRoles.filter(role => !role.is_system)} 
           onMenuClick={handleMenuClick}
           isLoading={isLoading}
+          search={search}
         />
       </TabPanel>
 
@@ -458,7 +477,7 @@ function DatabaseRoles() {
   );
 }
 
-function RolesTable({ roles, onMenuClick, isLoading }) {
+function RolesTable({ roles, onMenuClick, isLoading, search }) {
   if (isLoading) {
     return <Typography>Loading roles...</Typography>;
   }
@@ -528,7 +547,7 @@ function RolesTable({ roles, onMenuClick, isLoading }) {
             <TableRow>
               <TableCell colSpan={7} align="center">
                 <Typography variant="body1" color="text.secondary" py={4}>
-                  No roles found
+                  {search ? `No roles match "${search}"` : 'No roles found'}
                 </Typography>
               </TableCell>
             </TableRow>

@@ -7,10 +7,11 @@ export default defineConfig({
   plugins: [react(), mkcert()],
   server: {
     https: true,
-    host: 'account.local.test',
+    host: 'localhost',
     port: 5174,
     strictPort: true,
   },
+  base: '/account/',
 })
 
 

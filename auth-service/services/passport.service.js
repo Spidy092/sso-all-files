@@ -9,6 +9,12 @@ const { AppError } = require('../middleware/errorHandler');
 
 const passportStrategies = {};
 
+// External Keycloak URL for browser redirects (proxied via gateway)
+// Falls back to KEYCLOAK_URL if not set (for non-Docker environments)
+const KEYCLOAK_EXTERNAL_URL = process.env.KEYCLOAK_EXTERNAL_URL ||
+  process.env.GATEWAY_URL + '/kc' ||
+  KEYCLOAK_URL;
+
 /**
  * Detect identity provider from issuer and token claims
  */
@@ -30,12 +36,19 @@ async function getPassportStrategy(clientKey) {
     const client = clients[clientKey];
     if (!client) throw new AppError(`Client not found: ${clientKey}`, 404, 'CLIENT_NOT_FOUND');
 
-    logger.debug('Initializing Passport strategy', { clientKey, callbackUrl: client.callback_url });
+    logger.debug('Initializing Passport strategy', {
+      clientKey,
+      callbackUrl: client.callback_url,
+      externalUrl: KEYCLOAK_EXTERNAL_URL,
+      internalUrl: KEYCLOAK_URL
+    });
 
     passportStrategies[clientKey] = new OpenIdConnectStrategy(
       {
-        issuer: `${KEYCLOAK_URL}/realms/${client.realm}`,
-        authorizationURL: `${KEYCLOAK_URL}/realms/${client.realm}/protocol/openid-connect/auth`,
+        // Browser-facing URLs use external gateway URL
+        issuer: `${KEYCLOAK_EXTERNAL_URL}/realms/${client.realm}`,
+        authorizationURL: `${KEYCLOAK_EXTERNAL_URL}/realms/${client.realm}/protocol/openid-connect/auth`,
+        // Server-to-server calls use internal Docker URL
         tokenURL: `${KEYCLOAK_URL}/realms/${client.realm}/protocol/openid-connect/token`,
         userInfoURL: `${KEYCLOAK_URL}/realms/${client.realm}/protocol/openid-connect/userinfo`,
         clientID: client.client_id,

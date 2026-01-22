@@ -30,9 +30,11 @@ import {
   Settings as SettingsIcon,
   Launch as LaunchIcon,
   Dashboard as DashboardIcon,
+  Workspaces as WorkspaceIcon,
 } from '@mui/icons-material';
 {{#if REQUIRES_ORGANIZATION}}
 import { useOrganization } from '../context/OrganizationContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 {{/if}}
 
 export default function Dashboard() {
@@ -43,6 +45,7 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
   {{#if REQUIRES_ORGANIZATION}}
   const { currentOrganization } = useOrganization();
+  const { currentWorkspace, workspaceCount } = useWorkspace();
   {{/if}}
 
   useEffect(() => {
@@ -178,6 +181,21 @@ export default function Dashboard() {
               <Typography variant="body2" fontWeight={500} noWrap>
                 {currentOrganization?.name || currentOrganization?.org_name || 'None'}
               </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
+            <CardContent>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                <WorkspaceIcon color="primary" />
+                <Typography variant="subtitle2" color="text.secondary">Workspace</Typography>
+              </Box>
+              <Typography variant="body2" fontWeight={500} noWrap>
+                {currentWorkspace?.name || 'Select workspace'}
+              </Typography>
+              <Chip label={`${workspaceCount} available`} size="small" variant="outlined" sx={{ mt: 1 }} />
             </CardContent>
           </Card>
         </Grid>

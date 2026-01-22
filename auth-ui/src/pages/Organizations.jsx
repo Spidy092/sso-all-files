@@ -41,8 +41,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { formatDistanceToNow } from 'date-fns';
 import api, { extractData } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import SearchFilter from '../components/SearchFilter';
 
 function Organizations() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { enqueueSnackbar } = useSnackbar();
   const [openCreate, setOpenCreate] = useState(false);
@@ -53,12 +56,19 @@ function Organizations() {
     name: '',
     tenant_id: ''
   });
+  const [search, setSearch] = useState('');
 
   // Fetch organizations
   const { data: organizations = [] } = useQuery({
     queryKey: ['organizations'],
     queryFn: () => api.get('/organizations').then(extractData)
   });
+
+  // Client-side search filtering
+  const filteredOrganizations = organizations.filter(org =>
+    org.name?.toLowerCase().includes(search.toLowerCase()) ||
+    org.tenant_id?.toLowerCase().includes(search.toLowerCase())
+  );
 
   // Create organization mutation
   const createMutation = useMutation({
@@ -156,6 +166,15 @@ function Organizations() {
         </Button>
       </Box>
 
+      {/* Search */}
+      <Paper sx={{ mb: 3, p: 2 }} elevation={0}>
+        <SearchFilter
+          onSearch={setSearch}
+          placeholder="Search organizations by name or tenant..."
+          initialValue={search}
+        />
+      </Paper>
+
       {/* Organizations Table */}
       <TableContainer component={Paper}>
         <Table>
@@ -171,10 +190,15 @@ function Organizations() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {organizations.map((org) => (
+            {filteredOrganizations.map((org) => (
               <TableRow key={org.id}>
                 <TableCell>
-                  <Box display="flex" alignItems="center">
+                  <Box
+                    display="flex"
+                    alignItems="center"
+                    sx={{ cursor: 'pointer', '&:hover': { color: 'primary.main' } }}
+                    onClick={() => navigate(`/organizations/${org.id}`)}
+                  >
                     <BusinessIcon sx={{ mr: 1, color: 'primary.main' }} />
                     <Typography variant="body1" fontWeight="medium">
                       {org.name}
@@ -215,11 +239,11 @@ function Organizations() {
                 </TableCell>
               </TableRow>
             ))}
-            {organizations.length === 0 && (
+            {filteredOrganizations.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} align="center">
                   <Typography variant="body1" color="text.secondary" py={4}>
-                    No organizations found
+                    {search ? `No organizations match "${search}"` : 'No organizations found'}
                   </Typography>
                 </TableCell>
               </TableRow>

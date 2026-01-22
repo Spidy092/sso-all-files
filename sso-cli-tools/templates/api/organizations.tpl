@@ -4,6 +4,7 @@
  */
 
 import { auth } from '@spidy092/auth-client';
+import authConfig from '../config/authConfig';
 
 const STORAGE_KEY = 'sso.currentOrganization';
 
@@ -13,7 +14,9 @@ const STORAGE_KEY = 'sso.currentOrganization';
  */
 export async function getMyOrganizations() {
   try {
-    const response = await auth.api.get('/account/organizations');
+    const response = await auth.api.get('/account/organizations', {
+       params: { model: authConfig.organizationModel }
+    });
     // Handle ResponseHandler wrapper: { success, data: {...} }
     const data = response.data?.data || response.data;
     
